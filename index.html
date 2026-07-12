@@ -39,7 +39,7 @@
         <header class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 sm:mb-8 border-b-2 border-[#D97706] pb-4">
             <div>
                 <h1 class="text-2xl sm:text-3xl font-bold text-[#78350F]">Kayuna Studio</h1>
-                <p class="text-sm text-[#92400E]">Atelier Management — Database Spreadsheet</p>
+                <p class="text-sm text-[#92400E]">Atelier Management — Database</p>
             </div>
             <div class="flex gap-2 w-full sm:w-auto justify-end">
                 <button onclick="muatDataDariSpreadsheet()" class="bg-[#B45309] hover:bg-[#92400E] text-white font-semibold px-3 py-2 rounded-lg shadow-md transition text-xs sm:text-sm flex items-center gap-1">
@@ -53,15 +53,30 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 items-stretch">
             
-            <div class="bg-white p-4 sm:p-6 rounded-xl shadow-md lg:col-span-2 border border-gray-200 flex flex-col h-[500px] lg:h-full justify-between order-1 lg:order-2">
+            <div class="bg-white p-4 sm:p-6 rounded-xl shadow-md lg:col-span-2 border border-gray-200 flex flex-col min-h-[550px] lg:h-full justify-between order-1 lg:order-2">
                 <div class="flex flex-col h-full">
                     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-4 border-b pb-4 flex-none">
-                        <h2 class="text-lg sm:text-xl font-bold text-gray-700">2. Repositori Database Cloud Spreadsheet</h2>
+                        <h2 class="text-lg sm:text-xl font-bold text-gray-700">2. Repositori Database</h2>
                         <div class="flex flex-col sm:flex-row items-center gap-2 w-full md:w-auto">
                             <input type="text" id="dbSearchInput" oninput="jalankanPencarianDatabase(this.value)" placeholder="🔍 Cari No. Invoice / Pelanggan..." class="border border-gray-300 px-3 py-1.5 rounded-lg text-xs focus:outline-none focus:border-[#78350F] bg-white w-full sm:w-48 md:w-64 shadow-sm">
                             <button onclick="bersihkanKertasInvoice(true)" class="bg-gray-100 border border-gray-300 text-gray-700 hover:bg-gray-200 text-xs px-3 py-1.5 rounded-lg shadow-sm transition font-medium whitespace-nowrap w-full sm:w-auto text-center">
                                 📭 Kosongkan Preview
                             </button>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-3 gap-2 sm:gap-4 mb-4 flex-none">
+                        <div class="bg-[#FDFBF7] p-3 rounded-lg border border-gray-200 shadow-sm">
+                            <span class="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-gray-400 block mb-0.5">Total Klien</span>
+                            <span id="statTotalKlien" class="text-base sm:text-xl font-extrabold text-[#78350F]">0</span>
+                        </div>
+                        <div class="bg-emerald-50/60 p-3 rounded-lg border border-emerald-100 shadow-sm">
+                            <span class="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-emerald-600 block mb-0.5">Total Lunas</span>
+                            <span id="statTotalLunas" class="text-xs sm:text-base font-extrabold text-emerald-700 block truncate">Rp 0</span>
+                        </div>
+                        <div class="bg-amber-50/60 p-3 rounded-lg border border-amber-100 shadow-sm">
+                            <span class="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-amber-600 block mb-0.5">Belum Lunas</span>
+                            <span id="statTotalBelumLunas" class="text-xs sm:text-base font-extrabold text-amber-700 block truncate">Rp 0</span>
                         </div>
                     </div>
                     
@@ -316,6 +331,9 @@
             document.getElementById('wrapper-item-transaksi').innerHTML = "";
         }
 
+        // =========================================================================
+        // PERBAIKAN: METODE EXPORT PDF DINAMIS DENGAN DELAY UNTUK SMARTPHONE
+        // =========================================================================
         function pemicuCetakPdfDinamis() {
             const nomorFaktur = document.getElementById('pdf-inv-no').innerText.trim();
             const namaKlien = document.getElementById('pdf-cust-nama').innerText.trim();
@@ -327,11 +345,16 @@
                 document.title = `Invoice_Kayuna_Studio`;
             }
 
-            window.print();
-
+            // Memberikan sedikit jeda waktu (timeout) agar OS smartphone (Android/iOS)
+            // sempat menangkap penamaan judul title yang baru sebelum memicu print dialog.
             setTimeout(() => {
-                document.title = judulAsliHalaman;
-            }, 1000);
+                window.print();
+                
+                // Kembalikan judul halaman setelah proses dialog cetak selesai dipicu
+                setTimeout(() => {
+                    document.title = judulAsliHalaman;
+                }, 1000);
+            }, 150);
         }
 
         function formatTanggalIndonesia(stringTanggal) {
@@ -382,6 +405,10 @@
             })
             .then(data => {
                 listDatabaseInvoice = data.map(row => JSON.parse(row.datajson));
+                
+                // Jalankan update ringkasan statistik database
+                hitungDanTampilkanStatistik();
+
                 const searchVal = document.getElementById('dbSearchInput').value;
                 if(searchVal.trim() !== "") {
                     jalankanPencarianDatabase(searchVal);
@@ -397,6 +424,26 @@
                 console.error("Gagal menyinkronkan data:", err);
                 document.getElementById('database-rows').innerHTML = `<tr><td colspan="6" class="p-4 text-center text-red-600 italic">Gagal menyinkronkan database dengan Google Sheets.</td></tr>`;
             });
+        }
+
+        // FUNGSI BARU: MENGHITUNG STATISTIK KLIEN, NOMINAL TOTAL LUNAS & BELUM LUNAS
+        function hitungDanTampilkanStatistik() {
+            let totalKlien = listDatabaseInvoice.length;
+            let totalLunas = 0;
+            let totalBelumLunas = 0;
+
+            listDatabaseInvoice.forEach(invoice => {
+                const totalNominal = parseFloat(invoice.total) || 0;
+                if (invoice.status === "Lunas") {
+                    totalLunas += totalNominal;
+                } else {
+                    totalBelumLunas += totalNominal;
+                }
+            });
+
+            document.getElementById('statTotalKlien').innerText = totalKlien;
+            document.getElementById('statTotalLunas').innerText = "Rp " + totalLunas.toLocaleString('id-ID');
+            document.getElementById('statTotalBelumLunas').innerText = "Rp " + totalBelumLunas.toLocaleString('id-ID');
         }
 
         function kirimKeSpreadsheetProxy(invoiceBaru, isUpdate = false) {
@@ -756,13 +803,11 @@
             });
         }
 
-        // PERBAIKAN: Fungsi buka dari DB sekarang memuat ulang array transaksi item ke form input kiri secara utuh
         function bukaFakturDariDb(no) {
             const target = listDatabaseInvoice.find(inv => inv.noInvoice === no);
             if(target) {
                 renderLembarKertasCetak(target);
                 
-                // Bersihkan dan muat ulang baris transaksi ke form input parameter di kiri
                 const wrapper = document.getElementById('wrapper-item-transaksi');
                 wrapper.innerHTML = "";
                 
