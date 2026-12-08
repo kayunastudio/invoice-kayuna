@@ -10,6 +10,18 @@
         .inv-editable-input { background: transparent; border: none; width: 100%; text-align: inherit; font-family: inherit; font-size: inherit; color: inherit; font-weight: inherit; }
         .inv-editable-input:focus { background: rgba(244, 234, 230, 0.5); outline: 1px dashed #A16207; }
         
+        /* OVERLAY PIN ACCESS LAYAR PENUH */
+        #pin-overlay { 
+            position: fixed; 
+            inset: 0; 
+            z-index: 9999; 
+            background: linear-gradient(135deg, #451A03 0%, #78350F 100%); 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            padding: 1rem;
+        }
+
         /* CSS Cetak Khusus agar Ekspor PDF Berfungsi Sempurna */
         @media print {
             @page { 
@@ -20,7 +32,7 @@
                 margin: 0 !important;
                 padding: 0 !important;
             }
-            .no-print { display: none !important; }
+            .no-print, #pin-overlay { display: none !important; }
             #invoice-paper { 
                 margin: 0 !important; 
                 border: none !important; 
@@ -35,253 +47,346 @@
 </head>
 <body class="bg-[#FDFBF7] text-gray-800 min-h-screen font-sans">
 
-    <div class="container mx-auto p-4 sm:p-6 max-w-7xl no-print">
-        <header class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 sm:mb-8 border-b-2 border-[#D97706] pb-4">
-            <div>
-                <h1 class="text-2xl sm:text-3xl font-bold text-[#78350F]">Kayuna Studio</h1>
-                <p class="text-sm text-[#92400E]">Atelier Management — Database</p>
+    <!-- OVERLAY MASUKKAN KODE PASSCODE PIN -->
+    <div id="pin-overlay" class="no-print">
+        <div class="bg-white p-6 sm:p-8 rounded-3xl shadow-2xl w-full max-w-sm border border-amber-100 text-center relative overflow-hidden">
+            <div class="w-14 h-14 bg-gradient-to-tr from-[#78350F] to-[#B45309] rounded-2xl flex items-center justify-center text-white font-black mx-auto mb-4 text-2xl shadow-lg shadow-amber-900/30">
+                K
             </div>
-            <div class="flex gap-2 w-full sm:w-auto justify-end">
-                <button onclick="muatDataDariSpreadsheet()" class="bg-[#B45309] hover:bg-[#92400E] text-white font-semibold px-3 py-2 rounded-lg shadow-md transition text-xs sm:text-sm flex items-center gap-1">
-                    🔄 <span class="hidden sm:inline">Sinkron</span> Sheet
-                </button>
-                <button onclick="pemicuCetakPdfDinamis()" class="bg-[#78350F] hover:bg-[#451A03] text-white font-semibold px-4 py-2 rounded-lg shadow-md transition duration-200 flex items-center gap-2 text-xs sm:text-sm">
-                    🖨️ Ekspor ke PDF
-                </button>
-            </div>
-        </header>
+            <h2 class="text-xl font-black text-gray-900 tracking-tight">Kayuna Studio Invoice</h2>
+            <p class="text-xs text-gray-400 font-medium mt-1 mb-6">Masukkan Kode PIN untuk Akses</p>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 items-stretch">
-            
-            <div class="bg-white p-4 sm:p-6 rounded-xl shadow-md lg:col-span-2 border border-gray-200 flex flex-col min-h-[550px] lg:h-full justify-between order-1 lg:order-2">
-                <div class="flex flex-col h-full">
-                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-4 border-b pb-4 flex-none">
-                        <h2 class="text-lg sm:text-xl font-bold text-gray-700">2. Repositori Database</h2>
-                        <div class="flex flex-col sm:flex-row items-center gap-2 w-full md:w-auto">
-                            <input type="text" id="dbSearchInput" oninput="jalankanPencarianDatabase(this.value)" placeholder="🔍 Cari No. Invoice / Pelanggan..." class="border border-gray-300 px-3 py-1.5 rounded-lg text-xs focus:outline-none focus:border-[#78350F] bg-white w-full sm:w-48 md:w-64 shadow-sm">
-                            <button onclick="bersihkanKertasInvoice(true)" class="bg-gray-100 border border-gray-300 text-gray-700 hover:bg-gray-200 text-xs px-3 py-1.5 rounded-lg shadow-sm transition font-medium whitespace-nowrap w-full sm:w-auto text-center">
-                                📭 Kosongkan Preview
-                            </button>
-                        </div>
-                    </div>
-                    
-                    <div class="grid grid-cols-3 gap-2 sm:gap-4 mb-4 flex-none">
-                        <div class="bg-[#FDFBF7] p-3 rounded-lg border border-gray-200 shadow-sm">
-                            <span class="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-gray-400 block mb-0.5">Total Klien</span>
-                            <span id="statTotalKlien" class="text-base sm:text-xl font-extrabold text-[#78350F]">0</span>
-                        </div>
-                        <div class="bg-emerald-50/60 p-3 rounded-lg border border-emerald-100 shadow-sm">
-                            <span class="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-emerald-600 block mb-0.5">Total Lunas</span>
-                            <span id="statTotalLunas" class="text-xs sm:text-base font-extrabold text-emerald-700 block truncate">Rp 0</span>
-                        </div>
-                        <div class="bg-amber-50/60 p-3 rounded-lg border border-amber-100 shadow-sm">
-                            <span class="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-amber-600 block mb-0.5">Belum Lunas</span>
-                            <span id="statTotalBelumLunas" class="text-xs sm:text-base font-extrabold text-amber-700 block truncate">Rp 0</span>
-                        </div>
-                    </div>
-                    
-                    <div class="overflow-x-auto overflow-y-auto flex-grow h-0 border border-gray-100 rounded-lg shadow-inner">
-                        <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[600px] lg:min-w-0">
-                            <thead class="sticky top-0 bg-[#F5EBE0] text-[#78350F] font-bold border-b border-[#E3D5CA] z-10">
-                                <tr>
-                                    <th class="p-3 text-center w-12">Pilih</th>
-                                    <th class="p-3 w-24 sm:w-32">No. Invoice</th>
-                                    <th class="p-3">Pelanggan</th>
-                                    <th class="p-3 w-28 sm:w-32">Nilai Total</th>
-                                    <th class="p-3 text-center w-24 sm:w-28">Status</th>
-                                    <th class="p-3 text-center w-28 sm:w-36">Tindakan</th>
-                                </tr>
-                            </thead>
-                            <tbody id="database-rows" class="divide-y text-gray-700 bg-white">
-                                <tr><td colspan="6" class="p-4 text-center text-gray-400 italic">Memuat basis data dari Spreadsheet...</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-            <div class="bg-[#F5EBE0] p-4 sm:p-6 rounded-xl shadow-md lg:col-span-1 border border-[#E3D5CA] flex flex-col justify-between h-full order-2 lg:order-1">
+            <form onsubmit="event.preventDefault(); verifikasiKodePass();" class="space-y-3">
                 <div>
-                    <h2 class="text-lg sm:text-xl font-bold text-[#78350F] mb-4 border-b border-[#E3D5CA] pb-2">1. Input Parameter Dokumen</h2>
-                    <form id="invoiceForm" onsubmit="event.preventDefault(); prosesDataInvoice();">
-                        <div class="grid grid-cols-3 gap-2 mb-4">
-                            <div class="col-span-2">
-                                <label class="block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#92400E] mb-1">No. Invoice</label>
-                                <input type="text" id="invNo" required placeholder="Contoh: 26153-001" class="w-full border border-[#D5C3B3] p-2 text-sm rounded focus:outline-none focus:border-[#78350F] bg-white">
-                            </div>
-                            <div>
-                                <label class="block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#92400E] mb-1">Status</label>
-                                <select id="invStatus" class="w-full border border-[#D5C3B3] p-2 rounded focus:outline-none focus:border-[#78350F] bg-white font-semibold text-xs sm:text-sm">
-                                    <option value="Belum Lunas" class="text-amber-700 font-bold">❌ Belum</option>
-                                    <option value="Lunas" class="text-emerald-700 font-bold">✅ Lunas</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="grid grid-cols-2 gap-2 mb-4">
-                            <div>
-                                <label class="block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#92400E] mb-1">Tanggal</label>
-                                <input type="date" id="invTgl" required onchange="hitungOtomatisJatuhTempo(this.value)" class="w-full border border-[#D5C3B3] p-2 rounded text-xs sm:text-sm focus:outline-none focus:border-[#78350F] bg-white text-gray-700">
-                            </div>
-                            <div>
-                                <label class="block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#92400E] mb-1">Jatuh Tempo</label>
-                                <input type="date" id="invTempo" required class="w-full border border-[#D5C3B3] p-2 rounded text-xs sm:text-sm focus:outline-none focus:border-[#78350F] bg-white text-gray-700">
-                            </div>
-                        </div>
-
-                        <div class="bg-[#E3D5CA]/40 p-3 rounded-lg border border-[#D5C3B3] mb-4 grid grid-cols-2 gap-2">
-                            <div class="col-span-2"><span class="text-xs font-bold text-[#78350F] uppercase tracking-wider block mb-1">Informasi Uang Muka (DP)</span></div>
-                            <div>
-                                <label class="block text-[10px] font-bold text-[#92400E] mb-0.5">Nominal DP (Rp)</label>
-                                <input type="number" id="invDpNominal" placeholder="0" oninput="rekapTotalSeketika()" class="w-full border border-[#D5C3B3] p-1.5 text-xs rounded bg-white focus:outline-none focus:border-[#78350F]">
-                            </div>
-                            <div>
-                                <label class="block text-[10px] font-bold text-[#92400E] mb-0.5">Tanggal Bayar DP</label>
-                                <input type="date" id="invDpTgl" onchange="rekapTotalSeketika()" class="w-full border border-[#D5C3B3] p-1.5 text-xs rounded bg-white text-gray-700 focus:outline-none focus:border-[#78350F]">
-                            </div>
-                        </div>
-
-                        <h3 class="text-xs sm:text-sm font-bold text-[#78350F] mt-4 mb-2">Data Pelanggan</h3>
-                        <div class="mb-2"><input type="text" id="custNama" required placeholder="Nama Klien / Instansi" class="w-full border border-[#D5C3B3] p-2 text-sm rounded bg-white"></div>
-                        <div class="mb-2"><input type="text" id="custHp" required placeholder="No. Handphone" class="w-full border border-[#D5C3B3] p-2 text-sm rounded bg-white"></div>
-                        <div class="mb-4"><textarea id="custAlamat" required placeholder="Alamat lengkap tujuan invoice..." rows="2" class="w-full border border-[#D5C3B3] p-2 text-sm rounded bg-white"></textarea></div>
-
-                        <h3 class="text-xs sm:text-sm font-bold text-[#78350F] mt-4 mb-2 flex justify-between items-center">
-                            <span>Daftar Transaksi</span>
-                            <button type="button" onclick="tambahItemBaris()" class="text-xs bg-[#E3D5CA] text-[#78350F] px-2 py-1 rounded font-bold hover:bg-[#D5C3B3]">+ Tambah</button>
-                        </h3>
-                        <div id="wrapper-item-transaksi" class="space-y-3 mb-4">
-                        </div>
-
-                        <div class="mb-4">
-                            <label class="block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#92400E] mb-1">Terbilang Rupiah Pelunasan (Otomatis)</label>
-                            <input type="text" id="invTerbilang" readonly required value="Nol Rupiah" class="w-full border border-gray-300 p-2 text-xs sm:text-sm rounded bg-gray-100 font-medium text-gray-700 focus:outline-none">
-                        </div>
-
-                        <button type="submit" class="w-full mt-4 bg-[#78350F] hover:bg-[#451A03] text-white font-bold p-3 rounded-lg shadow text-sm sm:text-base transition">
-                            💾 Simpan & Sinkron ke Spreadsheet
-                        </button>
-                    </form>
+                    <input type="password" id="inputPinCode" maxlength="8" autofocus placeholder="Kode PIN" class="w-full border border-gray-200 p-3.5 text-center text-lg tracking-widest font-black rounded-xl bg-gray-50 focus:outline-none focus:ring-2 focus:ring-[#78350F]/20 focus:border-[#78350F] transition">
                 </div>
-            </div>
 
+                <div id="pinErrorMsg" class="hidden text-[11px] text-rose-500 font-bold bg-rose-50 p-2.5 rounded-xl border border-rose-100">
+                    ⚠️ Kode PIN salah!
+                </div>
+
+                <button type="submit" class="w-full bg-[#78350F] hover:bg-[#451A03] text-white font-bold py-3 rounded-xl text-xs transition shadow-md hover:shadow-lg flex items-center justify-center gap-2">
+                    <span>🔓</span> Verifikasi PIN
+                </button>
+            </form>
         </div>
     </div>
 
-    <div class="w-full overflow-x-auto flex justify-start md:justify-center py-4 bg-gray-200 print:bg-white print:py-0">
-        <div id="invoice-paper" class="bg-white p-[10mm] sm:p-[20mm] border border-gray-300 shadow-xl print:shadow-none print:border-none relative flex flex-col justify-between text-black text-xs sm:text-sm leading-relaxed min-w-[210mm]">
-            
-            <div id="pdf-stamp-lunas" class="absolute top-[45mm] sm:top-[50mm] right-[20mm] sm:right-[25mm] border-4 border-emerald-600 text-emerald-600 font-black text-lg sm:text-xl tracking-[0.2em] px-4 py-1.5 rounded-md uppercase font-sans select-none -rotate-12 opacity-85 pointer-events-none hidden bg-white/40 shadow-sm">
-                Lunas
-            </div>
+    <!-- MAIN APP DASHBOARD WRAPPER -->
+    <div id="mainDashboardWrapper" class="hidden">
+        <div class="container mx-auto p-4 sm:p-6 max-w-7xl no-print">
+            <header class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 sm:mb-8 border-b-2 border-[#D97706] pb-4">
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-bold text-[#78350F]">Kayuna Studio</h1>
+                    <p class="text-sm text-[#92400E]">Atelier Management — Database</p>
+                </div>
+                <div class="flex gap-2 w-full sm:w-auto justify-end">
+                    <button onclick="muatDataDariSpreadsheet()" class="bg-[#B45309] hover:bg-[#92400E] text-white font-semibold px-3 py-2 rounded-lg shadow-md transition text-xs sm:text-sm flex items-center gap-1">
+                        🔄 <span class="hidden sm:inline">Sinkron</span> Sheet
+                    </button>
+                    <button onclick="pemicuCetakPdfDinamis()" class="bg-[#78350F] hover:bg-[#451A03] text-white font-semibold px-4 py-2 rounded-lg shadow-md transition duration-200 flex items-center gap-2 text-xs sm:text-sm">
+                        🖨️ Ekspor ke PDF
+                    </button>
+                    <button onclick="kunciUlangDashboard();" class="bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-300 font-bold px-3 py-2 rounded-lg text-xs sm:text-sm transition flex items-center gap-1" title="Kunci Dashboard">
+                        🔒 <span class="hidden sm:inline">Kunci</span>
+                    </button>
+                </div>
+            </header>
 
-            <div>
-                <div class="flex justify-between items-start mb-8 sm:mb-10">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 items-stretch">
+                
+                <div class="bg-white p-4 sm:p-6 rounded-xl shadow-md lg:col-span-2 border border-gray-200 flex flex-col min-h-[550px] lg:h-full justify-between order-1 lg:order-2">
+                    <div class="flex flex-col h-full">
+                        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-4 border-b pb-4 flex-none">
+                            <h2 class="text-lg sm:text-xl font-bold text-gray-700">2. Repositori Database</h2>
+                            <div class="flex flex-col sm:flex-row items-center gap-2 w-full md:w-auto">
+                                <input type="text" id="dbSearchInput" oninput="jalankanPencarianDatabase(this.value)" placeholder="🔍 Cari No. Invoice / Pelanggan..." class="border border-gray-300 px-3 py-1.5 rounded-lg text-xs focus:outline-none focus:border-[#78350F] bg-white w-full sm:w-48 md:w-64 shadow-sm">
+                                <button onclick="bersihkanKertasInvoice(true)" class="bg-gray-100 border border-gray-300 text-gray-700 hover:bg-gray-200 text-xs px-3 py-1.5 rounded-lg shadow-sm transition font-medium whitespace-nowrap w-full sm:w-auto text-center">
+                                    📭 Kosongkan Preview
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-3 gap-2 sm:gap-4 mb-4 flex-none">
+                            <div class="bg-[#FDFBF7] p-3 rounded-lg border border-gray-200 shadow-sm">
+                                <span class="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-gray-400 block mb-0.5">Total Klien</span>
+                                <span id="statTotalKlien" class="text-base sm:text-xl font-extrabold text-[#78350F]">0</span>
+                            </div>
+                            <div class="bg-emerald-50/60 p-3 rounded-lg border border-emerald-100 shadow-sm">
+                                <span class="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-emerald-600 block mb-0.5">Total Lunas</span>
+                                <span id="statTotalLunas" class="text-xs sm:text-base font-extrabold text-emerald-700 block truncate">Rp 0</span>
+                            </div>
+                            <div class="bg-amber-50/60 p-3 rounded-lg border border-amber-100 shadow-sm">
+                                <span class="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-amber-600 block mb-0.5">Belum Lunas</span>
+                                <span id="statTotalBelumLunas" class="text-xs sm:text-base font-extrabold text-amber-700 block truncate">Rp 0</span>
+                            </div>
+                        </div>
+                        
+                        <div class="overflow-x-auto overflow-y-auto flex-grow h-0 border border-gray-100 rounded-lg shadow-inner">
+                            <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[600px] lg:min-w-0">
+                                <thead class="sticky top-0 bg-[#F5EBE0] text-[#78350F] font-bold border-b border-[#E3D5CA] z-10">
+                                    <tr>
+                                        <th class="p-3 text-center w-12">Pilih</th>
+                                        <th class="p-3 w-24 sm:w-32">No. Invoice</th>
+                                        <th class="p-3">Pelanggan</th>
+                                        <th class="p-3 w-28 sm:w-32">Nilai Total</th>
+                                        <th class="p-3 text-center w-24 sm:w-28">Status</th>
+                                        <th class="p-3 text-center w-28 sm:w-36">Tindakan</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="database-rows" class="divide-y text-gray-700 bg-white">
+                                    <tr><td colspan="6" class="p-4 text-center text-gray-400 italic">Memuat basis data dari Spreadsheet...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-[#F5EBE0] p-4 sm:p-6 rounded-xl shadow-md lg:col-span-1 border border-[#E3D5CA] flex flex-col justify-between h-full order-2 lg:order-1 relative overflow-hidden">
                     <div>
-                        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#78350F] tracking-tight">KAYUNA STUDIO</h1>
-                        <p class="text-[9px] sm:text-xs tracking-[0.25em] font-medium text-[#B45309]">BRAND DAN DESAIN ARSITEKTURAL STUDIO</p>
-                    </div>
-                    <div class="text-right">
-                        <h2 class="text-3xl sm:text-4xl font-light text-gray-400 tracking-widest uppercase mb-1">INVOICE</h2>
-                        <p class="text-[10px] sm:text-xs font-semibold text-gray-700">Nomor Faktur: <span id="pdf-inv-no" class="text-black font-bold">-</span></p>
+                        <h2 class="text-lg sm:text-xl font-bold text-[#78350F] mb-4 border-b border-[#E3D5CA] pb-2">1. Input Parameter Dokumen</h2>
+                        
+                        <!-- BANNER PENGINGAT OVERDUE ESTETIK -->
+                        <div id="overdueBanner" class="hidden mb-4 bg-gradient-to-r from-rose-50 to-white border-l-4 border-rose-600 p-3 rounded-r-xl shadow-sm flex flex-col gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="text-rose-600 text-lg animate-pulse">⚠️</span>
+                                <div>
+                                    <h4 class="text-[11px] font-extrabold text-rose-800 uppercase tracking-wider">Perhatian: Jatuh Tempo!</h4>
+                                    <p class="text-[10px] text-rose-600 font-medium">Invoice tertunda lebih dari <span id="txtOverdueDays">30</span> hari.</p>
+                                </div>
+                            </div>
+                            <button id="btnRemindWA" type="button" class="w-full bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-200 py-1.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 mt-1">
+                                <span>📱</span> Kirim Reminder WA
+                            </button>
+                        </div>
+
+                        <form id="invoiceForm" onsubmit="event.preventDefault(); prosesDataInvoice();">
+                            <div class="grid grid-cols-3 gap-2 mb-4">
+                                <div class="col-span-2">
+                                    <label class="block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#92400E] mb-1">No. Invoice</label>
+                                    <input type="text" id="invNo" required placeholder="Contoh: 2613Okt - 001" class="w-full border border-[#D5C3B3] p-2 text-sm rounded focus:outline-none focus:border-[#78350F] bg-white font-bold text-[#78350F]">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#92400E] mb-1">Status</label>
+                                    <select id="invStatus" class="w-full border border-[#D5C3B3] p-2 rounded focus:outline-none focus:border-[#78350F] bg-white font-semibold text-xs sm:text-sm">
+                                        <option value="Belum Lunas" class="text-amber-700 font-bold">❌ Belum</option>
+                                        <option value="Lunas" class="text-emerald-700 font-bold">✅ Lunas</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 mb-4">
+                                <div>
+                                    <label class="block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#92400E] mb-1">Tanggal</label>
+                                    <input type="date" id="invTgl" required onchange="penangananPerubahanTanggalCetak(this.value)" class="w-full border border-[#D5C3B3] p-2 rounded text-xs sm:text-sm focus:outline-none focus:border-[#78350F] bg-white text-gray-700">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#92400E] mb-1">Jatuh Tempo</label>
+                                    <input type="date" id="invTempo" required class="w-full border border-[#D5C3B3] p-2 rounded text-xs sm:text-sm focus:outline-none focus:border-[#78350F] bg-white text-gray-700">
+                                </div>
+                            </div>
+
+                            <div class="bg-[#E3D5CA]/40 p-3 rounded-lg border border-[#D5C3B3] mb-4 grid grid-cols-2 gap-2">
+                                <div class="col-span-2"><span class="text-xs font-bold text-[#78350F] uppercase tracking-wider block mb-1">Informasi Uang Muka (DP)</span></div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-[#92400E] mb-0.5">Nominal DP (Rp)</label>
+                                    <input type="number" id="invDpNominal" placeholder="0" oninput="rekapTotalSeketika()" class="w-full border border-[#D5C3B3] p-1.5 text-xs rounded bg-white focus:outline-none focus:border-[#78350F]">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-[#92400E] mb-0.5">Tanggal Bayar DP</label>
+                                    <input type="date" id="invDpTgl" onchange="rekapTotalSeketika()" class="w-full border border-[#D5C3B3] p-1.5 text-xs rounded bg-white text-gray-700 focus:outline-none focus:border-[#78350F]">
+                                </div>
+                            </div>
+
+                            <h3 class="text-xs sm:text-sm font-bold text-[#78350F] mt-4 mb-2">Data Pelanggan</h3>
+                            <div class="mb-2"><input type="text" id="custNama" required placeholder="Nama Klien / Instansi" class="w-full border border-[#D5C3B3] p-2 text-sm rounded bg-white"></div>
+                            <div class="mb-2"><input type="text" id="custHp" required placeholder="No. Handphone" class="w-full border border-[#D5C3B3] p-2 text-sm rounded bg-white"></div>
+                            <div class="mb-4"><textarea id="custAlamat" required placeholder="Alamat lengkap tujuan invoice..." rows="2" class="w-full border border-[#D5C3B3] p-2 text-sm rounded bg-white"></textarea></div>
+
+                            <h3 class="text-xs sm:text-sm font-bold text-[#78350F] mt-4 mb-2 flex justify-between items-center">
+                                <span>Daftar Transaksi</span>
+                                <button type="button" onclick="tambahItemBaris()" class="text-xs bg-[#E3D5CA] text-[#78350F] px-2 py-1 rounded font-bold hover:bg-[#D5C3B3]">+ Tambah</button>
+                            </h3>
+                            <div id="wrapper-item-transaksi" class="space-y-3 mb-4">
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#92400E] mb-1">Terbilang Rupiah Pelunasan (Otomatis)</label>
+                                <input type="text" id="invTerbilang" readonly required value="Nol Rupiah" class="w-full border border-gray-300 p-2 text-xs sm:text-sm rounded bg-gray-100 font-medium text-gray-700 focus:outline-none">
+                            </div>
+
+                            <button type="submit" class="w-full mt-4 bg-[#78350F] hover:bg-[#451A03] text-white font-bold p-3 rounded-lg shadow text-sm sm:text-base transition">
+                                💾 Simpan & Sinkron ke Spreadsheet
+                            </button>
+                        </form>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-4 sm:gap-8 mb-8 text-[11px] sm:text-xs">
-                    <div class="bg-[#FDFBF7] p-4 rounded-lg border border-[#E3D5CA]">
-                        <h3 class="font-bold text-[#78350F] uppercase tracking-wider mb-2 text-[9px] sm:text-[10px]">Ditujukan Kepada:</h3>
-                        <p id="pdf-cust-nama" class="font-bold text-xs sm:text-sm text-gray-900 mb-0.5">-</p>
-                        <p id="pdf-cust-hp" class="text-gray-600 mb-2">-</p>
-                        <p class="font-bold text-[9px] sm:text-[10px] uppercase text-gray-400 mb-0.5">Alamat:</p>
-                        <p id="pdf-cust-alamat" class="text-gray-700 leading-normal">-</p>
-                    </div>
-                    <div class="flex flex-col justify-between p-4 border border-[#E3D5CA] rounded-lg bg-[#FDFBF7]">
-                        <div class="grid grid-cols-2 gap-y-2">
-                            <div class="font-bold text-gray-500 uppercase text-[9px] sm:text-[10px]">Tanggal Cetak</div>
-                            <div id="pdf-inv-tgl" class="text-gray-900 font-medium">: -</div>
-                            <div class="font-bold text-gray-500 uppercase text-[9px] sm:text-[10px]">Jatuh Tempo</div>
-                            <div id="pdf-inv-tempo" class="text-rose-700 font-bold">: -</div>
-                        </div>
-                    </div>
-                </div>
-
-                <table class="w-full text-[11px] sm:text-xs text-left mb-6 border-collapse">
-                    <thead>
-                        <tr class="bg-[#78350F] text-white font-bold uppercase text-[9px] sm:text-[10px] tracking-wider">
-                            <th class="p-3 rounded-l-md w-12 text-center">No</th>
-                            <th class="p-3">Deskripsi Pekerjaan / Jasa</th>
-                            <th class="p-3 text-center w-24 sm:w-28">Volume</th>
-                            <th class="p-3 text-right w-28 sm:w-32">Harga Satuan (Rp)</th>
-                            <th class="p-3 text-right rounded-r-md w-28 sm:w-32">Total Biaya</th>
-                        </tr>
-                    </thead>
-                    <tbody id="pdf-table-body" class="divide-y divide-gray-200 text-gray-700"></tbody>
-                </table>
-
-                <div class="flex justify-between items-start mt-4 bg-[#F5EBE0]/40 p-4 rounded-xl border border-[#E3D5CA]">
-                    <div class="max-w-[55%]">
-                        <h4 class="text-[9px] sm:text-[10px] font-bold uppercase text-gray-400 mb-1">Terbilang Sisa Pelunasan:</h4>
-                        <p id="pdf-inv-terbilang" class="italic font-medium text-[#78350F] text-[11px] sm:text-xs">"Nol Rupiah"</p>
-                        <div id="pdf-dp-info-block" class="mt-2 text-[10px] sm:text-[11px] text-gray-600 print:block hidden">
-                            * Telah dibayarkan uang muka (DP) pada tanggal <span id="pdf-dp-tgl-text" class="font-semibold text-gray-800">-</span>
-                        </div>
-                    </div>
-                    <div class="text-right min-w-[40%] space-y-1.5 text-[11px] sm:text-xs text-gray-600">
-                        <div class="flex justify-between"><span>Subtotal Pekerjaan:</span><span id="pdf-subtotal-raw" class="font-medium text-gray-900">Rp. 0</span></div>
-                        <div id="pdf-row-dp-nominal" class="flex justify-between text-amber-800 hidden print:flex"><span>Uang Muka (DP):</span><span id="pdf-dp-raw">-Rp. 0</span></div>
-                        <div class="flex justify-between text-sm sm:text-base font-extrabold text-[#78350F] border-t border-[#D5C3B3] pt-1.5">
-                            <span class="text-[10px] sm:text-xs uppercase text-gray-500 font-bold self-center">Sisa Pelunasan:</span>
-                            <span id="pdf-inv-total">Rp. 0</span>
-                        </div>
-                    </div>
-                </div>
             </div>
+        </div>
 
-            <div class="mt-10 sm:mt-12 border-t border-[#E3D5CA] pt-6 sm:pt-8">
-                <div class="grid grid-cols-3 gap-6 text-[11px] sm:text-xs text-gray-600 items-start">
-                    
-                    <div class="border-r border-gray-200 pr-4">
-                        <h4 class="font-bold text-gray-900 uppercase text-[9px] sm:text-[10px] tracking-wider mb-2">Informasi Pembayaran Rekening:</h4>
-                        <div class="space-y-1.5 text-[10px] sm:text-[11px]">
-                            <div class="flex justify-between gap-1"><span class="text-gray-400 whitespace-nowrap">Nama Bank</span><span class="font-semibold text-gray-900">Seabank Indonesia</span></div>
-                            <div class="flex justify-between gap-1"><span class="text-gray-400 whitespace-nowrap">No. Rekening</span><span class="font-mono font-bold text-gray-900">901277201344</span></div>
-                            <div class="flex justify-between gap-1"><span class="text-gray-400 whitespace-nowrap">Atas Nama</span><span class="font-semibold text-[#78350F]">Irfan Ripandi</span></div>
+        <div class="w-full overflow-x-auto flex justify-start md:justify-center py-4 bg-gray-200 print:bg-white print:py-0">
+            <div id="invoice-paper" class="bg-white p-[10mm] sm:p-[20mm] border border-gray-300 shadow-xl print:shadow-none print:border-none relative flex flex-col justify-between text-black text-xs sm:text-sm leading-relaxed min-w-[210mm]">
+                
+                <div id="pdf-stamp-lunas" class="absolute top-[45mm] sm:top-[50mm] right-[20mm] sm:right-[25mm] border-4 border-emerald-600 text-emerald-600 font-black text-lg sm:text-xl tracking-[0.2em] px-4 py-1.5 rounded-md uppercase font-sans select-none -rotate-12 opacity-85 pointer-events-none hidden bg-white/40 shadow-sm">
+                    Lunas
+                </div>
+
+                <div>
+                    <div class="flex justify-between items-start mb-8 sm:mb-10">
+                        <div>
+                            <h1 class="text-2xl sm:text-3xl font-extrabold text-[#78350F] tracking-tight">KAYUNA STUDIO</h1>
+                            <p class="text-[9px] sm:text-xs tracking-[0.25em] font-medium text-[#B45309]">BRAND DAN DESAIN ARSITEKTURAL STUDIO</p>
+                        </div>
+                        <div class="text-right">
+                            <h2 class="text-3xl sm:text-4xl font-light text-gray-400 tracking-widest uppercase mb-1">INVOICE</h2>
+                            <p class="text-[10px] sm:text-xs font-semibold text-gray-700">Nomor Faktur: <span id="pdf-inv-no" class="text-black font-bold">-</span></p>
                         </div>
                     </div>
-                    
-                    <div class="border-r border-gray-200 px-4 text-center flex flex-col items-center justify-start h-full">
-                        <h4 class="font-bold text-gray-900 uppercase text-[8px] sm:text-[9px] tracking-wider mb-2">Atau Scan QRIS Resmi:</h4>
-                        <div class="w-20 h-20 sm:w-24 sm:h-24 bg-white border p-1 rounded-md shadow-sm">
-                            <img src="https://raw.githubusercontent.com/kayunastudio/QRIS/main/qris.JPG" class="w-full h-full object-contain" alt="QRIS">
+
+                    <div class="grid grid-cols-2 gap-4 sm:gap-8 mb-8 text-[11px] sm:text-xs">
+                        <div class="bg-[#FDFBF7] p-4 rounded-lg border border-[#E3D5CA]">
+                            <h3 class="font-bold text-[#78350F] uppercase tracking-wider mb-2 text-[9px] sm:text-[10px]">Ditujukan Kepada:</h3>
+                            <p id="pdf-cust-nama" class="font-bold text-xs sm:text-sm text-gray-900 mb-0.5">-</p>
+                            <p id="pdf-cust-hp" class="text-gray-600 mb-2">-</p>
+                            <p class="font-bold text-[9px] sm:text-[10px] uppercase text-gray-400 mb-0.5">Alamat:</p>
+                            <p id="pdf-cust-alamat" class="text-gray-700 leading-normal">-</p>
+                        </div>
+                        <div class="flex flex-col justify-between p-4 border border-[#E3D5CA] rounded-lg bg-[#FDFBF7]">
+                            <div class="grid grid-cols-2 gap-y-2">
+                                <div class="font-bold text-gray-500 uppercase text-[9px] sm:text-[10px]">Tanggal Invoice</div>
+                                <div id="pdf-inv-tgl" class="text-gray-900 font-medium">: -</div>
+                                <div class="font-bold text-gray-500 uppercase text-[9px] sm:text-[10px]">Jatuh Tempo</div>
+                                <div id="pdf-inv-tempo" class="text-rose-700 font-bold">: -</div>
+                            </div>
                         </div>
                     </div>
-                    
-                    <div class="pl-4 text-right">
-                        <h4 class="font-bold text-gray-900 uppercase text-[9px] sm:text-[10px] tracking-wider mb-2">Kayuna Studio Office:</h4>
-                        <p class="text-[9px] sm:text-[10px] text-gray-500 leading-normal">Jl. Sariwangi Selatan, Sariwangi, Parongpong, Kab. Bandung Barat</p>
-                    </div>
 
+                    <table class="w-full text-[11px] sm:text-xs text-left mb-6 border-collapse">
+                        <thead>
+                            <tr class="bg-[#78350F] text-white font-bold uppercase text-[9px] sm:text-[10px] tracking-wider">
+                                <th class="p-3 rounded-l-md w-12 text-center">No</th>
+                                <th class="p-3">Deskripsi Pekerjaan / Jasa</th>
+                                <th class="p-3 text-center w-24 sm:w-28">Volume</th>
+                                <th class="p-3 text-right w-28 sm:w-32">Harga Satuan (Rp)</th>
+                                <th class="p-3 text-right rounded-r-md w-28 sm:w-32">Total Biaya</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pdf-table-body" class="divide-y divide-gray-200 text-gray-700"></tbody>
+                    </table>
+
+                    <div class="flex justify-between items-start mt-4 bg-[#F5EBE0]/40 p-4 rounded-xl border border-[#E3D5CA]">
+                        <div class="max-w-[55%]">
+                            <h4 class="text-[9px] sm:text-[10px] font-bold uppercase text-gray-400 mb-1">Terbilang Sisa Pelunasan:</h4>
+                            <p id="pdf-inv-terbilang" class="italic font-medium text-[#78350F] text-[11px] sm:text-xs">"Nol Rupiah"</p>
+                            <div id="pdf-dp-info-block" class="mt-2 text-[10px] sm:text-[11px] text-gray-600 print:block hidden">
+                                * Telah dibayarkan uang muka (DP) pada tanggal <span id="pdf-dp-tgl-text" class="font-semibold text-gray-800">-</span>
+                            </div>
+                        </div>
+                        <div class="text-right min-w-[40%] space-y-1.5 text-[11px] sm:text-xs text-gray-600">
+                            <div class="flex justify-between"><span>Subtotal Pekerjaan:</span><span id="pdf-subtotal-raw" class="font-medium text-gray-900">Rp. 0</span></div>
+                            <div id="pdf-row-dp-nominal" class="flex justify-between text-amber-800 hidden print:flex"><span>Uang Muka (DP):</span><span id="pdf-dp-raw">-Rp. 0</span></div>
+                            <div class="flex justify-between text-sm sm:text-base font-extrabold text-[#78350F] border-t border-[#D5C3B3] pt-1.5">
+                                <span class="text-[10px] sm:text-xs uppercase text-gray-500 font-bold self-center">Sisa Pelunasan:</span>
+                                <span id="pdf-inv-total">Rp. 0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-10 sm:mt-12 border-t border-[#E3D5CA] pt-6 sm:pt-8">
+                    <div class="grid grid-cols-3 gap-6 text-[11px] sm:text-xs text-gray-600 items-start">
+                        
+                        <div class="border-r border-gray-200 pr-4">
+                            <h4 class="font-bold text-gray-900 uppercase text-[9px] sm:text-[10px] tracking-wider mb-2">Informasi Pembayaran Rekening:</h4>
+                            <div class="space-y-1.5 text-[10px] sm:text-[11px]">
+                                <div class="flex justify-between gap-1"><span class="text-gray-400 whitespace-nowrap">Nama Bank</span><span class="font-semibold text-gray-900">Seabank Indonesia</span></div>
+                                <div class="flex justify-between gap-1"><span class="text-gray-400 whitespace-nowrap">No. Rekening</span><span class="font-mono font-bold text-gray-900">901277201344</span></div>
+                                <div class="flex justify-between gap-1"><span class="text-gray-400 whitespace-nowrap">Atas Nama</span><span class="font-semibold text-[#78350F]">Irfan Ripandi</span></div>
+                            </div>
+                        </div>
+                        
+                        <div class="border-r border-gray-200 px-4 text-center flex flex-col items-center justify-start h-full">
+                            <h4 class="font-bold text-gray-900 uppercase text-[8px] sm:text-[9px] tracking-wider mb-2">Atau Scan QRIS Resmi:</h4>
+                            <div class="w-20 h-20 sm:w-24 sm:h-24 bg-white border p-1 rounded-md shadow-sm">
+                                <img src="https://raw.githubusercontent.com/kayunastudio/QRIS/main/qris.JPG" class="w-full h-full object-contain" alt="QRIS">
+                            </div>
+                        </div>
+                        
+                        <div class="pl-4 text-right">
+                            <h4 class="font-bold text-gray-900 uppercase text-[9px] sm:text-[10px] tracking-wider mb-2">Kayuna Studio Office:</h4>
+                            <p class="text-[9px] sm:text-[10px] text-gray-500 leading-normal">Jl. Cihanjuang KM. 3 Desa Cihanjuang</p>
+                            <p class="text-[9px] sm:text-[10px] text-gray-500 leading-normal">Kec. Parongpong, Kab. Bandung barat</p>
+                        </div>
+
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
     <script>
+        // KODE PIN AKSES DOKUMEN
+        const ACCESS_PIN_CODE = "2510";
+
         const SHEETDB_API_URL = "https://sheetdb.io/api/v1/3sfyowqw8czq0"; 
 
         let listDatabaseInvoice = [];
         let currentInvoiceData = null;
 
         document.addEventListener("DOMContentLoaded", () => {
+            if (sessionStorage.getItem("kayuna_unlocked") === "true") {
+                bukaDashboardAplikasi();
+            } else {
+                tampilkanLayarPin();
+            }
+        });
+
+        /* --- LOGIKA PIN VERIFIKASI --- */
+        function verifikasiKodePass() {
+            const inputPin = document.getElementById('inputPinCode').value.trim();
+            const errBox = document.getElementById('pinErrorMsg');
+
+            if (inputPin === ACCESS_PIN_CODE) {
+                errBox.classList.add('hidden');
+                bukaDashboardAplikasi();
+            } else {
+                errBox.classList.remove('hidden');
+                document.getElementById('inputPinCode').value = "";
+            }
+        }
+
+        function bukaDashboardAplikasi() {
+            sessionStorage.setItem("kayuna_unlocked", "true");
+            document.getElementById('pin-overlay').style.display = 'none';
+            document.getElementById('mainDashboardWrapper').classList.remove('hidden');
+
             bersihkanFormulirInput();
             tambahItemBaris("", "", "", 0);
             muatDataDariSpreadsheet();
 
+            // SINKRONISASI & PERHITUNGAN OTOMATIS DUA ARAH (BIDIRECTIONAL)
             document.getElementById('wrapper-item-transaksi').addEventListener('input', (e) => {
-                if(e.target.classList.contains('row-harga') || e.target.classList.contains('row-vol')) {
-                    hitungSubtotalBaris(e.target.closest('.item-row'));
+                const target = e.target;
+                const row = target.closest('.item-row');
+                if (!row) return;
+
+                if (target.classList.contains('row-harga') || target.classList.contains('row-vol')) {
+                    hitungSubtotalBaris(row);
+                } else if (target.classList.contains('row-sub')) {
+                    hitungHargaDariSubtotalBaris(row);
                 }
             });
-        });
+        }
+
+        function tampilkanLayarPin() {
+            document.getElementById('pin-overlay').style.display = 'flex';
+            document.getElementById('mainDashboardWrapper').classList.add('hidden');
+        }
+
+        function kunciUlangDashboard() {
+            sessionStorage.removeItem("kayuna_unlocked");
+            window.location.reload();
+        }
 
         function perbaruiStatusStempelLive(statusVal) {
             const stempelElement = document.getElementById('pdf-stamp-lunas');
@@ -311,6 +416,51 @@
             renderDatabaseTable(dataHasilFilter);
         }
 
+        /* GENERATOR PENAIKAN NOMOR INVOICE OTOMATIS: YYDDMMM - 001 */
+        function generateAutoInvoiceNumber(stringTanggal) {
+            if (!stringTanggal) return "";
+            const parts = stringTanggal.split('-');
+            if (parts.length !== 3) return "";
+
+            const tahunFull = parts[0];
+            const tahun2Digit = tahunFull.slice(-2);
+            const bulanIndex = parseInt(parts[1], 10) - 1;
+            const tanggalStr = parts[2];
+
+            const daftarBulan3Huruf = [
+                "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+                "Jul", "Agu", "Sep", "Okt", "Nov", "Des"
+            ];
+
+            const namaBulan3Huruf = daftarBulan3Huruf[bulanIndex];
+
+            // Filter transaksi pada bulan dan tahun yang sama
+            const targetBulanThn = `${tahunFull}-${parts[1]}`;
+            const transaksiBulanIni = listDatabaseInvoice.filter(inv => {
+                return inv.tanggal && inv.tanggal.startsWith(targetBulanThn);
+            });
+
+            // Urutan Klien = Jumlah transaksi bulan ini + 1 (Format 3 Digit / 001)
+            const urutanNomor = transaksiBulanIni.length + 1;
+            const urutanStr = String(urutanNomor).padStart(3, '0');
+
+            return `${tahun2Digit}${tanggalStr}${namaBulan3Huruf} - ${urutanStr}`;
+        }
+
+        function penangananPerubahanTanggalInvoice(stringTanggalInvoice) {
+            if (!stringTanggalInvoice) return;
+            
+            // Hitung Otomatis Jatuh Tempo (+2 Hari)
+            hitungOtomatisJatuhTempo(stringTanggalInvoice);
+
+            // Generate Otomatis Nomor Invoice jika pengguna belum membuka invoice eksis dari DB
+            const autoNo = generateAutoInvoiceNumber(stringTanggalInvoice);
+            document.getElementById('invNo').value = autoNo;
+            if (currentInvoiceData) {
+                document.getElementById('pdf-inv-no').innerText = autoNo;
+            }
+        }
+
         function hitungOtomatisJatuhTempo(stringTanggalInvoice) {
             if (!stringTanggalInvoice) return;
             const dateObj = new Date(stringTanggalInvoice);
@@ -320,20 +470,24 @@
         }
 
         function bersihkanFormulirInput() {
-            document.getElementById('invNo').value = "";
-            document.getElementById('invTgl').value = "";
-            document.getElementById('invTempo').value = "";
+            const hariIni = new Date().toISOString().split('T')[0];
+            document.getElementById('invTgl').value = hariIni;
+            
+            // Auto generate nomor invoice default untuk hari ini
+            const autoNo = generateAutoInvoiceNumber(hariIni);
+            document.getElementById('invNo').value = autoNo;
+
+            hitungOtomatisJatuhTempo(hariIni);
+
             document.getElementById('invDpNominal').value = "";
             document.getElementById('invDpTgl').value = "";
             document.getElementById('custNama').value = "";
             document.getElementById('custHp').value = "";
             document.getElementById('custAlamat').value = "";
             document.getElementById('wrapper-item-transaksi').innerHTML = "";
+            document.getElementById('overdueBanner').classList.add('hidden');
         }
 
-        // =========================================================================
-        // PERBAIKAN: METODE EXPORT PDF DINAMIS DENGAN DELAY UNTUK SMARTPHONE
-        // =========================================================================
         function pemicuCetakPdfDinamis() {
             const nomorFaktur = document.getElementById('pdf-inv-no').innerText.trim();
             const namaKlien = document.getElementById('pdf-cust-nama').innerText.trim();
@@ -345,12 +499,9 @@
                 document.title = `Invoice_Kayuna_Studio`;
             }
 
-            // Memberikan sedikit jeda waktu (timeout) agar OS smartphone (Android/iOS)
-            // sempat menangkap penamaan judul title yang baru sebelum memicu print dialog.
             setTimeout(() => {
                 window.print();
                 
-                // Kembalikan judul halaman setelah proses dialog cetak selesai dipicu
                 setTimeout(() => {
                     document.title = judulAsliHalaman;
                 }, 1000);
@@ -406,7 +557,6 @@
             .then(data => {
                 listDatabaseInvoice = data.map(row => JSON.parse(row.datajson));
                 
-                // Jalankan update ringkasan statistik database
                 hitungDanTampilkanStatistik();
 
                 const searchVal = document.getElementById('dbSearchInput').value;
@@ -418,6 +568,8 @@
                 
                 if(listDatabaseInvoice.length > 0 && currentInvoiceData === null) {
                     pilihDataUntukCetak(listDatabaseInvoice[listDatabaseInvoice.length - 1].noInvoice);
+                } else if(currentInvoiceData === null) {
+                    bersihkanFormulirInput();
                 }
             })
             .catch(err => {
@@ -426,7 +578,6 @@
             });
         }
 
-        // FUNGSI BARU: MENGHITUNG STATISTIK KLIEN, NOMINAL TOTAL LUNAS & BELUM LUNAS
         function hitungDanTampilkanStatistik() {
             let totalKlien = listDatabaseInvoice.length;
             let totalLunas = 0;
@@ -528,7 +679,7 @@
                 <div class="grid grid-cols-3 gap-1">
                     <input type="text" placeholder="Vol" value="${vol}" class="row-vol w-full border p-1.5 text-xs rounded border-gray-200 focus:outline-none focus:border-[#78350F]">
                     <input type="number" placeholder="Harga" value="${harga}" class="row-harga w-full border p-1.5 text-xs rounded border-gray-200 focus:outline-none focus:border-[#78350F]">
-                    <input type="number" placeholder="Subtotal" value="${sub}" class="row-sub w-full border p-1.5 text-xs rounded bg-gray-50 font-semibold border-gray-200" readonly>
+                    <input type="number" placeholder="Subtotal" value="${sub}" class="row-sub w-full border p-1.5 text-xs rounded bg-white font-semibold border-gray-200 focus:outline-none focus:border-[#78350F]">
                 </div>
             `;
             wrapper.appendChild(newRow);
@@ -543,12 +694,28 @@
             rekapTotalSeketika();
         }
 
+        // HITUNG SUBTOTAL DARI VOLUME & HARGA
         function hitungSubtotalBaris(rowElement) {
             const volStr = rowElement.querySelector('.row-vol').value;
             const harga = parseFloat(rowElement.querySelector('.row-harga').value) || 0;
             const subInput = rowElement.querySelector('.row-sub');
             const volAngka = parseFloat(volStr.replace(/[^0-9,.]/g, '').replace(',', '.')) || 0;
             subInput.value = volAngka > 0 ? Math.round(volAngka * harga) : 0;
+            rekapTotalSeketika();
+        }
+
+        // HITUNG HARGA SATUAN DARI SUBTOTAL & VOLUME (OTOMATIS DUA ARAH)
+        function hitungHargaDariSubtotalBaris(rowElement) {
+            const volStr = rowElement.querySelector('.row-vol').value;
+            const subtotal = parseFloat(rowElement.querySelector('.row-sub').value) || 0;
+            const hargaInput = rowElement.querySelector('.row-harga');
+            const volAngka = parseFloat(volStr.replace(/[^0-9,.]/g, '').replace(',', '.')) || 0;
+
+            if (volAngka > 0) {
+                hargaInput.value = Math.round(subtotal / volAngka);
+            } else {
+                hargaInput.value = 0;
+            }
             rekapTotalSeketika();
         }
 
@@ -653,8 +820,13 @@
                 if(currentInvoiceData && currentInvoiceData.noInvoice === noInvoice) {
                     document.getElementById('invStatus').value = newStatus;
                     perbaruiStatusStempelLive(newStatus);
+                    
+                    if(newStatus === 'Lunas') {
+                        document.getElementById('overdueBanner').classList.add('hidden');
+                    }
                 }
                 kirimKeSpreadsheetProxy(listDatabaseInvoice[index], true);
+                renderDatabaseTable();
             }
         }
 
@@ -693,6 +865,30 @@
             document.getElementById('custAlamat').value = invoice.pelanggan?.alamat || '';
 
             perbaruiStatusStempelLive(invoice.status);
+
+            const banner = document.getElementById('overdueBanner');
+            if (invoice.tanggal && invoice.status !== 'Lunas') {
+                const invDate = new Date(invoice.tanggal);
+                const hariIni = new Date();
+                const selisihWaktu = Math.abs(hariIni - invDate);
+                const selisihHari = Math.ceil(selisihWaktu / (1000 * 60 * 60 * 24));
+                
+                if (selisihHari > 30) {
+                    banner.classList.remove('hidden');
+                    document.getElementById('txtOverdueDays').innerText = selisihHari;
+                    
+                    const waBtn = document.getElementById('btnRemindWA');
+                    const noHpMentah = invoice.pelanggan?.hp || "";
+                    const noHpWA = noHpMentah.startsWith('0') ? '62' + noHpMentah.substring(1) : noHpMentah;
+                    const pesanWa = `Halo ${invoice.pelanggan?.nama}, ini adalah pengingat dari Kayuna Studio. \n\nInvoice Anda dengan Nomor *${invoice.noInvoice}* tertanggal *${formatTanggalIndonesia(invoice.tanggal)}* telah melewati batas waktu pelunasan lebih dari 1 bulan (Total Sisa Pembayaran: *Rp ${invoice.total.toLocaleString('id-ID')}*).\n\nMohon konfirmasinya. Terima kasih!`;
+                    
+                    waBtn.onclick = () => window.open(`https://wa.me/${noHpWA}?text=${encodeURIComponent(pesanWa)}`, '_blank');
+                } else {
+                    banner.classList.add('hidden');
+                }
+            } else {
+                banner.classList.add('hidden');
+            }
 
             const subtotalVal = invoice.subtotal || invoice.total || 0;
             const dpVal = invoice.dpNominal || 0;
@@ -766,36 +962,54 @@
                 return;
             }
 
+            const hariIni = new Date();
+
             targetArrayData.forEach((invoice, idx) => {
                 const statusStr = invoice.status || "Belum Lunas";
                 const isLunas = statusStr === "Lunas";
+                
+                let isOverdue = false;
+                let selisihHari = 0;
+                if (!isLunas && invoice.tanggal) {
+                    const invDate = new Date(invoice.tanggal);
+                    const selisihWaktu = Math.abs(hariIni - invDate);
+                    selisihHari = Math.ceil(selisihWaktu / (1000 * 60 * 60 * 24));
+                    if(selisihHari > 30) isOverdue = true;
+                }
+
                 const badgeClass = isLunas 
                     ? "bg-emerald-100 text-emerald-800 border-emerald-200" 
                     : "bg-amber-100 text-amber-800 border-amber-200";
+                
+                const tagOverdueHtml = isOverdue ? 
+                    `<div class="text-[9px] text-rose-500 font-bold mt-1.5 flex items-center justify-center gap-1 bg-rose-50 py-0.5 rounded border border-rose-100">
+                        <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span> Overdue ${selisihHari} Hari
+                    </div>` : '';
 
                 const isChecked = (currentInvoiceData && currentInvoiceData.noInvoice === invoice.noInvoice) ? "checked" : "";
 
                 const tr = document.createElement('tr');
                 tr.className = "hover:bg-[#F5EBE0]/30 border-b border-gray-100 text-xs";
                 tr.innerHTML = `
-                    <td class="p-2 sm:p-3 text-center">
+                    <td class="p-2 sm:p-3 text-center align-middle">
                         <input type="radio" name="printData" value="${invoice.noInvoice}" ${isChecked} onchange="pilihDataUntukCetak(this.value)" class="print-selector h-4 w-4 text-[#78350F] focus:ring-[#78350F] border-gray-300 cursor-pointer">
                     </td>
-                    <td class="p-2 sm:p-3 font-bold text-[#78350F] break-all">${invoice.noInvoice}</td>
-                    <td class="p-2 sm:p-3">
+                    <td class="p-2 sm:p-3 font-bold text-[#78350F] break-all align-middle">${invoice.noInvoice}</td>
+                    <td class="p-2 sm:p-3 align-middle">
                         <div class="font-semibold text-gray-900">${invoice.pelanggan?.nama || '-'}</div>
                         <div class="text-[10px] text-gray-400">${formatTanggalIndonesia(invoice.tanggal)}</div>
                     </td>
-                    <td class="p-2 sm:p-3 font-bold text-gray-900 whitespace-nowrap">Rp. ${invoice.total.toLocaleString('id-ID')}</td>
-                    <td class="p-2 sm:p-3 text-center">
+                    <td class="p-2 sm:p-3 font-bold text-gray-900 whitespace-nowrap align-middle">Rp. ${invoice.total.toLocaleString('id-ID')}</td>
+                    <td class="p-2 sm:p-3 text-center align-middle">
                         <button onclick="toggleLiveStatus('${invoice.noInvoice}', '${statusStr}')" title="Klik untuk ubah status cepat" class="px-2 py-0.5 sm:py-1 rounded-full border text-[9px] sm:text-[10px] font-bold transition duration-150 whitespace-nowrap ${badgeClass}">
                             ${isLunas ? "✅ Lunas" : "❌ Belum"}
                         </button>
+                        ${tagOverdueHtml}
                     </td>
-                    <td class="p-2 sm:p-3 text-center">
+                    <td class="p-2 sm:p-3 text-center align-middle">
                         <div class="flex flex-col sm:flex-row justify-center gap-1">
-                            <button onclick="bukaFakturDariDb('${invoice.noInvoice}')" class="bg-[#78350F] text-white py-1 px-2 rounded text-[10px] sm:text-[11px] font-semibold hover:bg-[#451A03] w-full sm:w-auto">Buka</button>
-                            <button onclick="hapusFakturDariDb('${invoice.noInvoice}')" class="bg-rose-50 text-rose-600 border border-rose-200 py-1 px-2 rounded text-[10px] sm:text-[11px] font-semibold hover:bg-rose-100 w-full sm:w-auto">Hapus</button>
+                            <button onclick="bukaFakturDariDb('${invoice.noInvoice}')" class="bg-[#78350F] text-white py-1 px-2 rounded text-[10px] sm:text-[11px] font-semibold hover:bg-[#451A03] w-full sm:w-auto shadow-sm">Buka</button>
+                            <button onclick="hapusFakturDariDb('${invoice.noInvoice}')" class="bg-rose-50 text-rose-600 border border-rose-200 py-1 px-2 rounded text-[10px] sm:text-[11px] font-semibold hover:bg-rose-100 w-full sm:w-auto shadow-sm">Hapus</button>
                         </div>
                     </td>
                 `;
